@@ -4,7 +4,7 @@ Tags: side cart, cart drawer, floating cart, woocommerce side cart, add to cart 
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 2.0.18
+Stable tag: 2.0.19
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -110,6 +110,10 @@ Your settings, styling and license carry over. Version 2 is built around the car
 4. Pro Smart Bar rules and Smart Add-ons such as shipping protection and gift wrapping.
 
 == Changelog ==
+
+= 2.0.19 =
+* Fix: while CartPops is paused, the cart launcher shortcode in your header or pages shows nothing instead of its raw text.
+* Fix: if an old CartPops 1 plugin is still active beside CartPops 2, for example after replacing the files by upload, it is now switched off the next time you open the admin, so CartPops 2 can run.
 
 = 2.0.18 =
 * Improved: when a shopper adds a product from a shop page or a product page, the cart drawer now opens straight away with a loading bar and fills in once the product is added, instead of staying closed until the store answers.

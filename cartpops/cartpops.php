@@ -4,7 +4,7 @@
  * Plugin Name: CartPops
  * Plugin URI:  https://cartpops.com
  * Description: The #1 WooCommerce cart drawer plugin. Boost conversions with a beautiful slide-out cart, product recommendations, and free shipping meter.
- * Version:     2.0.18
+ * Version:     2.0.19
  * Requires at least: 6.5
  * Requires PHP: 8.1
  * Requires Plugins: woocommerce
@@ -96,6 +96,109 @@ if ( !function_exists( 'cartpops_render_edition_collision_notice' ) ) {
     }
 
 }
+if ( !function_exists( 'cartpops_v1_copy_handled' ) ) {
+    /**
+     * Read or record that this CartPops 2 version already dealt with an active CartPops 1 copy.
+     *
+     * Set when CartPops 2 turned a V1 copy off, and when the owner activated a V1 copy
+     * again while CartPops 2 ran, so an owner going back to version 1 is never overruled.
+     * Installing another CartPops 2 version re-arms it. The option name stays outside the
+     * cartpops_ prefix that the version 1 settings snapshot reads.
+     *
+     * @param string $own_basename Basename of this CartPops 2 copy.
+     * @param bool   $network      Whether the decision is network-wide.
+     * @param bool   $record       Record the decision instead of reading it.
+     */
+    function cartpops_v1_copy_handled(  string $own_basename, bool $network, bool $record = false  ) : bool {
+        $header = ( defined( 'WP_PLUGIN_DIR' ) ? get_file_data( WP_PLUGIN_DIR . '/' . $own_basename, array(
+            'version' => 'Version',
+        ) ) : array() );
+        $version = (string) ($header['version'] ?? '');
+        if ( '' === $version ) {
+            return false;
+        }
+        if ( $record ) {
+            return ( $network ? update_site_option( '_cartpops_v1_copy_handled_for', $version ) : update_option( '_cartpops_v1_copy_handled_for', $version, false ) );
+        }
+        $recorded = ( $network ? get_site_option( '_cartpops_v1_copy_handled_for', '' ) : get_option( '_cartpops_v1_copy_handled_for', '' ) );
+        return $recorded === $version;
+    }
+
+}
+if ( !function_exists( 'cartpops_retire_active_v1_copies_on_admin_load' ) ) {
+    /**
+     * Turn off a proven CartPops 1 copy that is still active beside this CartPops 2 copy.
+     *
+     * Covers stores where both copies are listed as active without an activation event,
+     * for example after the CartPops 2 files were replaced by upload or an automatic
+     * update. Same scope rules and silence as the activation step, once per CartPops 2
+     * version, and never during a plugin action such as the owner deactivating CartPops 2.
+     * The page is then reloaded so it renders with CartPops 2 running.
+     *
+     * @param string $own_basename Basename of this CartPops 2 copy.
+     */
+    function cartpops_retire_active_v1_copies_on_admin_load(  string $own_basename  ) : void {
+        if ( !function_exists( 'deactivate_plugins' ) || wp_doing_ajax() || !isset( $_SERVER['REQUEST_METHOD'] ) || 'GET' !== $_SERVER['REQUEST_METHOD'] || isset( $_GET['action'] ) || isset( $_GET['_wpnonce'] ) ) {
+            return;
+        }
+        $site_plugins = get_option( 'active_plugins', array() );
+        $network_plugins = ( is_multisite() ? get_site_option( 'active_sitewide_plugins', array() ) : array() );
+        $own_network = is_array( $network_plugins ) && array_key_exists( $own_basename, $network_plugins );
+        if ( !$own_network && !(is_array( $site_plugins ) && in_array( $own_basename, $site_plugins, true )) || cartpops_v1_copy_handled( $own_basename, $own_network ) ) {
+            return;
+        }
+        $retired = false;
+        foreach ( cartpops_active_v1_copies( $own_basename ) as $basename => $copy ) {
+            if ( $own_network === $copy['network'] && current_user_can( ( $copy['network'] ? 'manage_network_plugins' : 'activate_plugins' ) ) ) {
+                deactivate_plugins( $basename, true, $copy['network'] );
+                $retired = true;
+            }
+        }
+        if ( !$retired ) {
+            return;
+        }
+        cartpops_v1_copy_handled( $own_basename, $own_network, true );
+        // Reload only when the copy is really gone, so a blocked deactivation can never loop.
+        if ( array() === cartpops_active_v1_copies( $own_basename ) ) {
+            wp_safe_redirect( esc_url_raw( wp_unslash( (string) ($_SERVER['REQUEST_URI'] ?? '') ) ) );
+            exit;
+        }
+    }
+
+}
+if ( !function_exists( 'cartpops_register_launcher_shortcode_fallback' ) ) {
+    /**
+     * Keep the launcher shortcode from printing as raw text when no CartPops copy runs.
+     *
+     * Runs last on init, after a booted CartPops 2 or an active CartPops 1 copy has
+     * registered the real shortcode, so it only fills the gap of a paused store.
+     */
+    function cartpops_register_launcher_shortcode_fallback() : void {
+        foreach ( array('cartpops_launcher', 'cartpops_cart_launcher') as $shortcode ) {
+            if ( !shortcode_exists( $shortcode ) ) {
+                add_shortcode( $shortcode, '__return_empty_string' );
+            }
+        }
+    }
+
+}
+if ( function_exists( 'add_action' ) && function_exists( 'plugin_basename' ) ) {
+    add_action( 'init', 'cartpops_register_launcher_shortcode_fallback', PHP_INT_MAX );
+    // The owner activated a CartPops 1 copy while this copy ran, for example to go back
+    // to version 1: remember that, so the next admin page load does not turn it off.
+    $cartpops_own_basename = plugin_basename( __FILE__ );
+    add_action(
+        'activated_plugin',
+        static function ( $plugin, $network_wide = false ) use($cartpops_own_basename) : void {
+            if ( is_string( $plugin ) && array_key_exists( $plugin, cartpops_active_v1_copies( $cartpops_own_basename ) ) ) {
+                cartpops_v1_copy_handled( $cartpops_own_basename, (bool) $network_wide, true );
+            }
+        },
+        10,
+        2
+    );
+    unset($cartpops_own_basename);
+}
 if ( !function_exists( 'cartpops_register_edition_collision_notice' ) ) {
     /** Register the duplicate-edition notice at most once in this request. */
     function cartpops_register_edition_collision_notice() : void {
@@ -138,14 +241,22 @@ if ( defined( 'CARTPOPS_VERSION' ) || defined( 'CARTPOPS_FILE' ) || defined( 'CA
                 // off a network-active V1 copy for every other site.
                 if ( (bool) $network_wide === $copy['network'] ) {
                     deactivate_plugins( $basename, true, $copy['network'] );
+                    cartpops_v1_copy_handled( $cartpops_collision_basename, $copy['network'], true );
                 }
             }
+        } );
+    }
+    // Both copies already active without an activation event: retire the V1 copy on
+    // the next admin page load instead of leaving CartPops 2 paused behind it.
+    if ( function_exists( 'add_action' ) && array() !== cartpops_active_v1_copies( $cartpops_collision_basename ) ) {
+        add_action( 'admin_init', static function () use($cartpops_collision_basename) : void {
+            cartpops_retire_active_v1_copies_on_admin_load( $cartpops_collision_basename );
         } );
     }
     unset($cartpops_collision_basename);
     return;
 }
-define( 'CARTPOPS_VERSION', '2.0.18' );
+define( 'CARTPOPS_VERSION', '2.0.19' );
 define( 'CARTPOPS_FILE', __FILE__ );
 define( 'CARTPOPS_PATH', plugin_dir_path( __FILE__ ) );
 define( 'CARTPOPS_URL', plugin_dir_url( __FILE__ ) );

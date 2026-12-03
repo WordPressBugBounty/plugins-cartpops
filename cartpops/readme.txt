@@ -4,7 +4,7 @@ Tags: side cart, cart drawer, floating cart, woocommerce side cart, add to cart 
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 2.0.19
+Stable tag: 2.0.20
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -110,6 +110,9 @@ Your settings, styling and license carry over. Version 2 is built around the car
 4. Pro Smart Bar rules and Smart Add-ons such as shipping protection and gift wrapping.
 
 == Changelog ==
+
+= 2.0.20 =
+* Fix: in Pro on multisite, the post and page editor on a site with its own domain no longer loads WordPress styles from the main site's domain, which could leave the editor unstyled.
 
 = 2.0.19 =
 * Fix: while CartPops is paused, the cart launcher shortcode in your header or pages shows nothing instead of its raw text.

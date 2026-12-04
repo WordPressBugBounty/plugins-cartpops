@@ -26,6 +26,17 @@ final class Translator {
 	}
 
 	/**
+	 * Load the plugin text domain again for the current locale.
+	 *
+	 * After a language switch in a front-end request, the text domain loaded
+	 * earlier keeps its old language; WordPress does not reload it on its own.
+	 */
+	public function reload_textdomain(): void {
+		unload_textdomain( 'cartpops', true );
+		$this->load_textdomain();
+	}
+
+	/**
 	 * Register dynamic settings strings for WPML / Polylang.
 	 *
 	 * Fixed keys (checkout_button_text, heading, etc.) are handled

@@ -223,6 +223,35 @@ export function buildRestUrl( restUrl, path, queryParams = {} ) {
 	);
 }
 
+/** Query parameter WPML and Polylang read the request language from. */
+const LANGUAGE_PARAM = 'lang';
+const LANGUAGE_CODE = /^[a-z0-9][a-z0-9_-]{0,31}$/i;
+
+/**
+ * Add the storefront language to a CartPops REST request.
+ *
+ * WPML and Polylang answer a REST request in the default language unless it
+ * names one, so recommendations and labels would otherwise ignore the
+ * shopper's language. A REST root that already carries a language keeps it.
+ *
+ * @param {Object} owner       Drawer state that owns the request.
+ * @param {string} restUrl     WordPress REST root.
+ * @param {Object} queryParams Caller query values.
+ * @return {Object} Query values to send.
+ */
+function withStorefrontLanguage( owner, restUrl, queryParams ) {
+	const language = owner?.language;
+	if (
+		typeof language !== 'string' ||
+		! LANGUAGE_CODE.test( language ) ||
+		Object.prototype.hasOwnProperty.call( queryParams, LANGUAGE_PARAM ) ||
+		parseUrl( restUrl ).url.searchParams.has( LANGUAGE_PARAM )
+	) {
+		return queryParams;
+	}
+	return { ...queryParams, [ LANGUAGE_PARAM ]: language };
+}
+
 /**
  * Build a Store API URL only from a base that names the Store API route.
  *
@@ -1575,7 +1604,11 @@ async function waitForCartSessionBusyRetry( signal ) {
 export async function cartpopsFetch( path, options = {}, queryParams = {} ) {
 	const operationLease = captureAuthorityLease();
 	const { restUrl } = operationLease.owner;
-	const url = buildRestUrl( restUrl, path, queryParams );
+	const url = buildRestUrl(
+		restUrl,
+		path,
+		withStorefrontLanguage( operationLease.owner, restUrl, queryParams )
+	);
 	const request = snapshotCartpopsRequest( options );
 	let authority = await ensureAuthoritySnapshot( operationLease );
 	if ( ! authority || ! isCurrentAuthorityOwner( operationLease ) ) {

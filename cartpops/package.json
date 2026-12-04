@@ -1,6 +1,6 @@
 {
 	"name": "@cartpops/plugin",
-	"version": "2.0.20",
+	"version": "2.0.21",
 	"private": true,
 	"description": "The #1 WooCommerce cart drawer plugin.",
 	"packageManager": "npm@11.19.0",
@@ -43,7 +43,8 @@
 		"release:check": "node bin/release-metadata.mjs check",
 		"release:build": "bin/build.sh",
 		"release:test": "node --test bin/tests/*.test.mjs",
-		"test:tooling": "node --test bin/test-environment/tests/*.test.mjs"
+		"test:tooling": "node --test bin/test-environment/tests/*.test.mjs",
+		"test:playground:sqlite": "node bin/playground/sqlite-smoke.mjs"
 	},
 	"dependencies": {
 		"@wordpress/api-fetch": "^7.0.0",

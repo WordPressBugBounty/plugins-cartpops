@@ -2531,10 +2531,16 @@ function recommendationButtonControlLabel( product, fallbackLabel ) {
 		state.recommendationButtonText,
 		RECOMMENDATION_CONTROL_TEXT_MAX_CHARS
 	);
-	const productName = sanitizedRecommendationText(
-		product?.name,
-		RECOMMENDATION_NAME_MAX_CHARS
-	);
+	// The server names the product as a page translation plugin shows it.
+	const productName =
+		sanitizedRecommendationText(
+			product?.label_name,
+			RECOMMENDATION_NAME_MAX_CHARS
+		) ||
+		sanitizedRecommendationText(
+			product?.name,
+			RECOMMENDATION_NAME_MAX_CHARS
+		);
 	if ( ! visibleText || ! productName ) {
 		return fallbackLabel;
 	}

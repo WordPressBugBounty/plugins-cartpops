@@ -4,7 +4,7 @@
  * Plugin Name: CartPops
  * Plugin URI:  https://cartpops.com
  * Description: The #1 WooCommerce cart drawer plugin. Boost conversions with a beautiful slide-out cart, product recommendations, and free shipping meter.
- * Version:     2.0.20
+ * Version:     2.0.21
  * Requires at least: 6.5
  * Requires PHP: 8.1
  * Requires Plugins: woocommerce
@@ -256,7 +256,7 @@ if ( defined( 'CARTPOPS_VERSION' ) || defined( 'CARTPOPS_FILE' ) || defined( 'CA
     unset($cartpops_collision_basename);
     return;
 }
-define( 'CARTPOPS_VERSION', '2.0.20' );
+define( 'CARTPOPS_VERSION', '2.0.21' );
 define( 'CARTPOPS_FILE', __FILE__ );
 define( 'CARTPOPS_PATH', plugin_dir_path( __FILE__ ) );
 define( 'CARTPOPS_URL', plugin_dir_url( __FILE__ ) );
@@ -276,6 +276,37 @@ $cartpops_source_autoloader = static function ( string $class_name ) : void {
     }
 };
 spl_autoload_register( $cartpops_source_autoloader, true, true );
+// CartPops needs MySQL or MariaDB: its update and cart changes run in database
+// transactions with row locks. The SQLite Database Integration (used by WordPress
+// Playground) swaps wpdb for WP_SQLite_DB, which has neither, and would otherwise
+// fail a read below with a misleading generic pause. Stop here, before any
+// CartPops database read or Freemius, and say why in one notice.
+if ( ($GLOBALS['wpdb'] ?? null) instanceof \WP_SQLite_DB ) {
+    $GLOBALS['cartpops_freemius_bootstrap_error'] = 'unsupported_database_sqlite';
+    spl_autoload_unregister( $cartpops_source_autoloader );
+    unset($cartpops_source_autoloader);
+    if ( !function_exists( 'cartpops_unsupported_database_notice' ) ) {
+        /** Tell capable operators that CartPops is off because the site runs on SQLite. */
+        function cartpops_unsupported_database_notice() : void {
+            if ( !function_exists( 'current_user_can' ) || !function_exists( 'esc_html__' ) || !function_exists( 'esc_html' ) || !current_user_can( 'manage_woocommerce' ) && !current_user_can( 'activate_plugins' ) && !current_user_can( 'manage_network_plugins' ) ) {
+                return;
+            }
+            echo '<div class="notice notice-error"><p>' . esc_html__( 'CartPops needs a MySQL or MariaDB database. This site runs WordPress on SQLite (for example WordPress Playground), so CartPops is turned off here. Your settings are safe.', 'cartpops' ) . '</p><p>' . sprintf( 
+                /* translators: %s: short diagnostic code to quote to support. */
+                esc_html__( 'Reason code: %s', 'cartpops' ),
+                esc_html( 'unsupported_database_sqlite' )
+             ) . '</p></div>';
+        }
+
+    }
+    if ( function_exists( 'add_action' ) ) {
+        add_action( 'admin_notices', 'cartpops_unsupported_database_notice' );
+        if ( function_exists( 'is_multisite' ) && is_multisite() ) {
+            add_action( 'network_admin_notices', 'cartpops_unsupported_database_notice' );
+        }
+    }
+    return;
+}
 $cartpops_pre_sdk_legacy_install_evidence = null;
 $cartpops_pre_sdk_legacy_install_evidence_ready = false;
 try {

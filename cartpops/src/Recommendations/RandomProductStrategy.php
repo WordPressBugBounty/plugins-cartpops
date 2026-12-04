@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace CartPops\Recommendations;
 
+use CartPops\I18n\StorefrontLanguage;
+
 /**
  * Returns a bounded random set for use only as an engine fallback.
  */
@@ -33,15 +35,20 @@ final class RandomProductStrategy implements RecommendationStrategy {
 		}
 
 		$excluded = $this->canonical_ids( $cart_product_ids );
-		$queried  = wc_get_products(
-			array(
-				'status'  => 'publish',
-				'limit'   => $limit,
-				'exclude' => $excluded,
-				'orderby' => 'rand',
-				'return'  => 'ids',
-			)
+		$query    = array(
+			'status'  => 'publish',
+			'limit'   => $limit,
+			'exclude' => $excluded,
+			'orderby' => 'rand',
+			'return'  => 'ids',
 		);
+		// Multilingual stores keep one product per language. Without a language
+		// the query mixes them, so ask for the shopper's language only.
+		$language = StorefrontLanguage::query_language();
+		if ( '' !== $language ) {
+			$query[ StorefrontLanguage::QUERY_PARAM ] = $language;
+		}
+		$queried = wc_get_products( $query );
 
 		if ( ! is_array( $queried ) ) {
 			return array();

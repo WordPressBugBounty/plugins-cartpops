@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace CartPops\Recommendations;
 
 use CartPops\Admin\SettingsRepository;
+use CartPops\I18n\StorefrontText;
 
 /**
  * Orchestrates recommendation strategies and returns product data.
@@ -174,13 +175,18 @@ final class RecommendationEngine {
 				ENT_QUOTES,
 				'UTF-8'
 			);
-			$product_name    = $product->get_name();
-			$control_text    = $this->control_text( $action );
-			$control_label   = $this->control_label( $action, $product_name, $control_text );
+
+			$product_name = $product->get_name();
+			// TranslatePress translates the visible name on the page but never
+			// the labels built from it, so name the product as the shopper sees it.
+			$label_name    = $this->safe_bounded_text( StorefrontText::translate( $product_name ), self::PRODUCT_NAME_MAX_CHARS );
+			$control_text  = $this->control_text( $action );
+			$control_label = $this->control_label( $action, $label_name, $control_text );
 
 			$products[] = array(
 				'id'                       => $product->get_id(),
 				'name'                     => $product_name,
+				'label_name'               => $label_name,
 				'price'                    => (string) $display_price,
 				'formatted_price'          => $formatted_price,
 				'image'                    => $image_url ? $image_url : '',
@@ -299,7 +305,7 @@ final class RecommendationEngine {
 	 * @param int    $max_chars Maximum Unicode code points to retain.
 	 */
 	private function safe_bounded_text( string $value, int $max_chars ): string {
-		$value = wp_strip_all_tags( $value, true );
+		$value = wp_strip_all_tags( StorefrontText::without_translation_markers( $value ), true );
 		$value = sanitize_text_field( $value );
 		$value = preg_replace(
 			'/[<>\x{0000}-\x{001F}\x{007F}-\x{009F}\x{061C}\x{200E}\x{200F}\x{2028}-\x{202E}\x{2066}-\x{2069}]/u',

@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace CartPops\Recommendations;
 
+use CartPops\I18n\StorefrontText;
+
 /** Keep stored, migrated, and paid-projected button values on one exact grammar. */
 final class RecommendationButtonPresentation {
 	public const DEFAULT_MODE        = 'icon';
@@ -49,6 +51,7 @@ final class RecommendationButtonPresentation {
 			return null;
 		}
 
+		$text = StorefrontText::without_translation_markers( $text );
 		$text = wp_strip_all_tags( html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' ), true );
 		if (
 			1 === preg_match(

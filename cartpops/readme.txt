@@ -4,7 +4,7 @@ Tags: side cart, cart drawer, floating cart, woocommerce side cart, add to cart 
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 2.0.20
+Stable tag: 2.0.21
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -110,6 +110,16 @@ Your settings, styling and license carry over. Version 2 is built around the car
 4. Pro Smart Bar rules and Smart Add-ons such as shipping protection and gift wrapping.
 
 == Changelog ==
+
+= 2.0.21 =
+* Fix: The cart launcher keeps its CartPops colours, shape and size at all times, instead of sometimes showing the theme's button style (for example Hello Elementor's pink-red border) when a theme or optimisation plugin loads its styles later.
+* Fix: in Pro with Polylang, translated add-on names and descriptions and the bundle heading no longer switch back to the store's default language when the cart drawer refreshes.
+* Fix: with TranslatePress, screen readers now hear the translated product name on the cart drawer's recommendation buttons.
+* Fix: with Polylang, product recommendations and cart texts in the cart drawer now stay in the shopper's language after the cart changes, with translated button labels.
+* Fix: On sites that run WordPress on SQLite, such as WordPress Playground, CartPops now explains that it needs a MySQL or MariaDB database instead of showing a general pause.
+* Fix: in Pro with TranslatePress, the free shipping meter messages, add-on names and descriptions, bundle heading and notification bar texts in the cart drawer can now be translated and stay in the shopper's language.
+* Fix: with TranslatePress, the cart drawer's recommendations heading now stays in the shopper's language instead of switching back to English once the page has loaded.
+* Fix: with Polylang, cart items in the cart drawer now stay in the shopper's language after adding a product from a shop or category page.
 
 = 2.0.20 =
 * Fix: in Pro on multisite, the post and page editor on a site with its own domain no longer loads WordPress styles from the main site's domain, which could leave the editor unstyled.

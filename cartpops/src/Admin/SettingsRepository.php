@@ -610,6 +610,18 @@ final class SettingsRepository {
 	}
 
 	/**
+	 * Read the stored settings again on next use.
+	 *
+	 * Multilingual plugins translate the stored option for the current
+	 * language, so a copy read before a language switch is out of date.
+	 * Unsaved changes are discarded; call this only before any are made.
+	 */
+	public function forget_loaded_settings(): void {
+		$this->settings         = null;
+		$this->settings_blog_id = null;
+	}
+
+	/**
 	 * Get all settings, merged with defaults.
 	 *
 	 * @return array<string, mixed>

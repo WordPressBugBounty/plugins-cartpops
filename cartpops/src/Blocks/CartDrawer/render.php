@@ -90,6 +90,11 @@ $rec_settings    = $settings->get( 'recommendations', array() );
 $rec_engine      = \CartPops\Plugin::instance()->container()->get( \CartPops\Recommendations\RecommendationEngine::class );
 $recommendations = $rec_engine->get_recommendations();
 
+// Hydration replaces the printed heading with the state value, so it must
+// already be the text a page-translation plugin shows.
+$recs_heading = $rec_settings['heading'] ?? __( 'You may also like', 'cartpops' );
+$recs_heading = is_string( $recs_heading ) ? \CartPops\I18n\StorefrontText::translate( $recs_heading ) : '';
+
 // Format recommendation prices for display.
 foreach ( $recommendations as &$rec_product ) {
 	$rec_product['formattedPrice'] = html_entity_decode( wp_strip_all_tags( wc_price( $rec_product['price'] ) ), ENT_QUOTES, 'UTF-8' );
@@ -243,6 +248,8 @@ $shared_state = array(
 	'nonce'           => wp_create_nonce( 'wc_store_api' ),
 	'position'        => $position,
 	'restUrl'         => esc_url_raw( get_rest_url( null, '/' ) ),
+	// CartPops REST requests answer in this language (WPML, Polylang).
+	'language'        => \CartPops\I18n\StorefrontLanguage::current(),
 	'restNonce'       => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
 	'nonceRefreshUrl' => esc_url_raw( admin_url( 'admin-ajax.php?action=rest-nonce' ) ),
 	'isUserLoggedIn'  => is_user_logged_in(),
@@ -251,7 +258,7 @@ $shared_state = array(
 	'launcherLabel'   => __( 'Open cart', 'cartpops' ),
 	'recsConfig'      => array(
 		'enabled' => (bool) ( $rec_settings['enabled'] ?? false ),
-		'heading' => $rec_settings['heading'] ?? __( 'You may also like', 'cartpops' ),
+		'heading' => $recs_heading,
 		'layout'  => $rec_settings['layout'] ?? 'horizontal',
 	),
 	'cartFees'        => $cart_state['cartFees'],
@@ -271,7 +278,7 @@ $shared_state = array(
 			&& is_product(),
 		'cartRedirectAfterAdd'  => 'yes' === get_option( 'woocommerce_cart_redirect_after_add' ),
 		'fragmentsUrl'          => class_exists( '\WC_AJAX' )
-			? esc_url_raw( \WC_AJAX::get_endpoint( 'get_refreshed_fragments' ) )
+			? esc_url_raw( \CartPops\I18n\StorefrontLanguage::with_language_param( \WC_AJAX::get_endpoint( 'get_refreshed_fragments' ) ) )
 			: '',
 		'checkoutUrl'           => $checkout_url,
 		'emptyCartUrl'          => $shop_url,
@@ -337,14 +344,21 @@ if ( null === $secondary_action ) {
 } else {
 	$drawer_state['secondaryAction'] = $secondary_action;
 }
-$hide_native_view_cart                    = 'view_cart' === ( $secondary_action['mode'] ?? null );
-$recommendation_button_mode               = \CartPops\Recommendations\RecommendationButtonPresentation::normalize_mode(
+$hide_native_view_cart            = 'view_cart' === ( $secondary_action['mode'] ?? null );
+$recommendation_button_mode       = \CartPops\Recommendations\RecommendationButtonPresentation::normalize_mode(
 	$drawer_state['recommendationButtonMode'] ?? null
 );
-$recommendation_button_text               = \CartPops\Recommendations\RecommendationButtonPresentation::display_text(
+$recommendation_button_owner_text = \CartPops\Recommendations\RecommendationButtonPresentation::sanitize_text_or_null(
+	$drawer_state['recommendationButtonText'] ?? null
+);
+$recommendation_button_text       = \CartPops\Recommendations\RecommendationButtonPresentation::display_text(
 	$drawer_state['recommendationButtonText'] ?? null,
 	$drawer_state['i18n']['add'] ?? __( 'Add', 'cartpops' )
 );
+// A store owner's own button text hydrates from state like the heading does.
+$recommendation_button_text               = $recommendation_button_owner_text === $recommendation_button_text
+	? \CartPops\I18n\StorefrontText::translate( $recommendation_button_text )
+	: $recommendation_button_text;
 $drawer_state['recommendationButtonText'] = $recommendation_button_text;
 $recommendation_button_shows_text         = in_array( $recommendation_button_mode, array( 'text', 'text_icon' ), true );
 $recommendation_button_shows_icon         = in_array( $recommendation_button_mode, array( 'icon', 'text_icon' ), true );
@@ -576,7 +590,7 @@ wp_interactivity_state( 'cartpops', $drawer_state );
 				data-wp-class--cpops-recs--button-text="state.recommendationButtonShowsText"
 			>
 				<h3 class="cpops-recs__heading" data-wp-text="state.recsConfig.heading">
-					<?php echo esc_html( $rec_settings['heading'] ?? __( 'You may also like', 'cartpops' ) ); ?>
+					<?php echo esc_html( $recs_heading ); ?>
 				</h3>
 				<div class="cpops-recs__slider">
 					<div class="cpops-recs__list cpops-recs__list--<?php echo esc_attr( $rec_settings['layout'] ?? 'horizontal' ); ?>">

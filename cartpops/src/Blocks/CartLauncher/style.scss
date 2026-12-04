@@ -121,6 +121,43 @@
 	color: var(--color-cpops-cart-launcher-text);
 }
 
+// Themes style every button at rest too: Hello Elementor's reset gives
+// [type=button] and button (0-1-0) a border, a 3px radius, padding, a
+// transparent background, inline-block and width: auto. That ties with the
+// rules above, so stylesheet order decided the look, and optimisation plugins
+// reorder CSS.
+// The floating launcher is only styled by CartPops settings, so it takes the
+// same 1-0-0 bump as its hover state.
+.cpops-launcher--floating:not(#_) {
+	display: flex;
+	width: var(--cpops-launcher-size, 56px);
+	padding: 0;
+	border: none;
+	border-radius: 50%;
+	background-color: var(--color-cpops-floating-cart-launcher-background);
+	color: var(--color-cpops-floating-cart-launcher-color);
+	transition: transform 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+// The Elementor launcher widget styles inline launchers with
+// `{{WRAPPER}} .cpops-launcher--inline` (0-2-0 or more), so stay at 0-1-2:
+// above theme button rules such as `.elementor-kit-1 button` (0-1-1), below
+// the widget's controls.
+html button.cpops-launcher--inline {
+	display: flex;
+	padding: 8px 12px;
+	border: none;
+	border-radius: var(--cpops-button-border-radius, 8px);
+	background-color: var(--color-cpops-cart-launcher-background);
+	color: var(--color-cpops-cart-launcher-text);
+	transition: transform 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+// Follows the hardened resting rules so hidden launchers stay hidden.
+.cpops-launcher--hidden:not(#_) {
+	display: none;
+}
+
 .cpops-launcher__icon {
 	width: 24px;
 	height: 24px;
@@ -159,7 +196,8 @@
 // WooCommerce's cookie says the cart has items (class set before paint in
 // wp_head). Show the launcher without a count until the cart has been read;
 // visibility keeps the count's space so nothing moves when it arrives.
-.cpops-cart-unconfirmed .cpops-launcher[data-cartpops-rendered-empty] {
+// :not(#_) outranks the hardened hidden rule above.
+.cpops-cart-unconfirmed .cpops-launcher[data-cartpops-rendered-empty]:not(#_) {
 
 	&.cpops-launcher--hidden {
 		display: flex;
@@ -223,7 +261,8 @@
 // Responsive.
 @media (max-width: 768px) {
 
-	.cpops-launcher--floating {
+	// Outranks the hardened resting width.
+	.cpops-launcher--floating:not(#_) {
 		width: min(var(--cpops-launcher-size, 56px), 48px);
 		height: min(var(--cpops-launcher-size, 56px), 48px);
 	}

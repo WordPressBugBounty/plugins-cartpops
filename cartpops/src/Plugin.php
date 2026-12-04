@@ -663,6 +663,10 @@ final class Plugin {
 		$translator = $this->container->get( Translator::class );
 		add_action( 'init', array( $translator, 'load_textdomain' ) );
 		add_action( 'init', array( $translator, 'register_dynamic_strings' ) );
+		I18n\StorefrontLanguage::register(
+			$this->container->get( SettingsRepository::class ),
+			\Closure::fromCallable( array( $translator, 'reload_textdomain' ) )
+		);
 
 		// Register blocks.
 		add_action( 'init', array( $this, 'register_blocks' ) );
@@ -700,6 +704,7 @@ final class Plugin {
 
 		// Classic WC AJAX add-to-cart: piggyback cart data on fragment response.
 		add_filter( 'woocommerce_add_to_cart_fragments', array( $this, 'add_cart_fragment' ) );
+		add_filter( 'woocommerce_get_script_data', array( $this, 'add_language_to_woo_cart_requests' ), 10, 2 );
 
 		// WooCommerce Store API extension.
 		add_action( 'woocommerce_blocks_loaded', array( $this, 'register_store_api' ) );
@@ -1154,6 +1159,10 @@ final class Plugin {
 			}
 		}
 
+		// CartPops' own fragments request names the page language (WPML, Polylang).
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only language choice for this response.
+		I18n\StorefrontLanguage::apply_language( isset( $_GET['lang'] ) ? sanitize_key( wp_unslash( $_GET['lang'] ) ) : null );
+
 		$cart                  = WC()->cart;
 		$cart_state            = Cart\CartStateBuilder::build();
 		$cart_state['coupons'] = $cart instanceof \WC_Cart
@@ -1165,6 +1174,20 @@ final class Plugin {
 			. '</script>';
 
 		return $fragments;
+	}
+
+	/**
+	 * Send the page language with Woo's own requests that return the cart fragment.
+	 *
+	 * @param mixed $params Woo script data.
+	 * @param mixed $handle Script handle.
+	 * @return mixed Script data.
+	 */
+	public function add_language_to_woo_cart_requests( mixed $params, mixed $handle = null ): mixed {
+		if ( ! $this->container->get( FrontendRuntimePolicy::class )->is_enabled() ) {
+			return $params;
+		}
+		return I18n\StorefrontLanguage::with_language_in_woo_script_data( $params, $handle );
 	}
 
 	/**
